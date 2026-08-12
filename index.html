@@ -62,6 +62,29 @@
     input[type="text"]:focus {
       border-color: #3b82f6;
     }
+    .choice-buttons {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .choice-btn {
+      flex: 1;
+      padding: 14px 8px;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .choice-btn.selected {
+      border-color: #3b82f6;
+      background: #1e40af;
+      color: white;
+      transform: scale(1.02);
+    }
     .status-buttons {
       display: flex;
       gap: 12px;
@@ -155,11 +178,17 @@
     <h1>ЯНГИ ХОДИМ МАЪЛУМОТЛАРИ</h1>
     <p class="subtitle">Келиш / Кетиш ҳақида маълумот юбориш</p>
 
+    <label for="bolim">Бўлим номи</label>
+    <input type="text" id="bolim" placeholder="Масалан: Терапия / Хирургия" autocomplete="off">
+
+    <label>Лавозими</label>
+    <div class="choice-buttons">
+      <button type="button" class="choice-btn" id="btnKatta" onclick="selectLavozim('Катта ҳамшира')">Катта ҳамшира</button>
+      <button type="button" class="choice-btn" id="btnHamshira" onclick="selectLavozim('Ҳамшира')">Ҳамшира</button>
+    </div>
+
     <label for="fio">Ходим Ф.И.Ш.</label>
     <input type="text" id="fio" placeholder="Масалан: Раҳматова М" autocomplete="off">
-
-    <label for="lavozim">Лавозими</label>
-    <input type="text" id="lavozim" placeholder="Масалан: Ҳамшира / Патранаж" autocomplete="off">
 
     <label>Ҳолат</label>
     <div class="status-buttons">
@@ -182,7 +211,8 @@
     const BOT_TOKEN = "8800946009:AAEOkNviJdKtW9eBb-TNtrwR9-d9Na82Y-A";
     const CHAT_ID = "-1004393080757";
 
-    let selectedStatus = null; // 'keldi' yoki 'ketdi'
+    let selectedStatus = null;   // 'keldi' yoki 'ketdi'
+    let selectedLavozim = null;  // 'Катта ҳамшира' yoki 'Ҳамшира'
     let latitude = null;
     let longitude = null;
 
@@ -190,6 +220,13 @@
       "yanvar", "fevral", "mart", "aprel", "may", "iyun",
       "iyul", "avgust", "sentyabr", "oktyabr", "noyabr", "dekabr"
     ];
+
+    function selectLavozim(lavozim) {
+      selectedLavozim = lavozim;
+      document.getElementById("btnKatta").classList.toggle("selected", lavozim === "Катта ҳамшира");
+      document.getElementById("btnHamshira").classList.toggle("selected", lavozim === "Ҳамшира");
+      checkReady();
+    }
 
     function selectStatus(status) {
       selectedStatus = status;
@@ -226,14 +263,14 @@
     }
 
     function checkReady() {
+      const bolim = document.getElementById("bolim").value.trim();
       const fio = document.getElementById("fio").value.trim();
-      const lavozim = document.getElementById("lavozim").value.trim();
-      const ready = fio && lavozim && selectedStatus && latitude && longitude;
+      const ready = bolim && fio && selectedLavozim && selectedStatus && latitude && longitude;
       document.getElementById("submitBtn").disabled = !ready;
     }
 
+    document.getElementById("bolim").addEventListener("input", checkReady);
     document.getElementById("fio").addEventListener("input", checkReady);
-    document.getElementById("lavozim").addEventListener("input", checkReady);
 
     function formatDateTime() {
       const now = new Date();
@@ -251,12 +288,12 @@
     }
 
     async function sendData() {
+      const bolim = document.getElementById("bolim").value.trim();
       const fio = document.getElementById("fio").value.trim();
-      const lavozim = document.getElementById("lavozim").value.trim();
       const statusMsg = document.getElementById("statusMsg");
       const submitBtn = document.getElementById("submitBtn");
 
-      if (!fio || !lavozim || !selectedStatus || !latitude || !longitude) {
+      if (!bolim || !fio || !selectedLavozim || !selectedStatus || !latitude || !longitude) {
         statusMsg.textContent = "Барча майдонларни тўлдиринг!";
         statusMsg.className = "status-msg error";
         return;
@@ -272,19 +309,20 @@
       const hashtagStatus = selectedStatus === "keldi" ? "keldi" : "ketdi";
       const mapsLink = `https://www.google.com/maps?q=${latitude},${longitude}`;
 
-      // Xabar matni (rasmdagidek)
+      // Xabar matni
       const message = 
 `ЯНГИ ХОДИМ МАЪЛУМОТЛАРИ
 ${statusEmoji} ${statusText}
 
+Бўлим: ${bolim}
 Ходим Ф.И.Ш.: ${fio}
-Лавозими: ${lavozim}
+Лавозими: ${selectedLavozim}
 Жойлашув: ${latitude}, ${longitude}
 Харита: ${mapsLink}
 Сана: ${sana}
 Вақт: ${vaqt}
 
-#keldi_ketdi #${lavozim.replace(/\s+/g, "")} #${hashtagStatus}`;
+#keldi_ketdi #${selectedLavozim.replace(/\s+/g, "")} #${hashtagStatus}`;
 
       try {
         // 1. Matnli xabar
@@ -318,9 +356,12 @@ ${statusEmoji} ${statusText}
         statusMsg.className = "status-msg success";
 
         // Formani tozalash
+        document.getElementById("bolim").value = "";
         document.getElementById("fio").value = "";
-        document.getElementById("lavozim").value = "";
+        selectedLavozim = null;
         selectedStatus = null;
+        document.getElementById("btnKatta").classList.remove("selected");
+        document.getElementById("btnHamshira").classList.remove("selected");
         document.getElementById("btnKeldi").classList.remove("selected");
         document.getElementById("btnKetdi").classList.remove("selected");
         latitude = null;
