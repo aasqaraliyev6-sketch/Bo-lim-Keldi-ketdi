@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ходим Келиши / Кетиши</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    body {
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .container {
+      width: 100%;
+      max-width: 420px;
+      background: #1e293b;
+      border-radius: 20px;
+      padding: 24px 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    h1 {
+      text-align: center;
+      font-size: 1.35rem;
+      margin-bottom: 6px;
+      color: #f8fafc;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 24px;
+    }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #f1f5f9;
+      font-size: 1rem;
+      margin-bottom: 18px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus {
+      border-color: #3b82f6;
+    }
+    .status-buttons {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .status-btn {
+      flex: 1;
+      padding: 16px 10px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: white;
+    }
+    .status-btn.keldi {
+      background: #16a34a;
+    }
+    .status-btn.ketdi {
+      background: #dc2626;
+    }
+    .status-btn.selected {
+      transform: scale(1.03);
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.25);
+    }
+    .status-btn:not(.selected) {
+      opacity: 0.55;
+    }
+    .location-box {
+      background: #0f172a;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+    .loc-btn {
+      width: 100%;
+      padding: 13px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .loc-btn:active {
+      background: #1d4ed8;
+    }
+    .coords {
+      font-size: 0.85rem;
+      color: #94a3b8;
+      text-align: center;
+      word-break: break-all;
+    }
+    .coords.has-data {
+      color: #4ade80;
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity 0.2s;
+    }
+    .submit-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .status-msg {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 0.95rem;
+      min-height: 24px;
+    }
+    .success { color: #4ade80; }
+    .error { color: #f87171; }
+    .loading { color: #60a5fa; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>ЯНГИ ХОДИМ МАЪЛУМОТЛАРИ</h1>
+    <p class="subtitle">Келиш / Кетиш ҳақида маълумот юбориш</p>
+
+    <label for="fio">Ходим Ф.И.Ш.</label>
+    <input type="text" id="fio" placeholder="Масалан: Раҳматова М" autocomplete="off">
+
+    <label for="lavozim">Лавозими</label>
+    <input type="text" id="lavozim" placeholder="Масалан: Ҳамшира / Патранаж" autocomplete="off">
+
+    <label>Ҳолат</label>
+    <div class="status-buttons">
+      <button type="button" class="status-btn keldi" id="btnKeldi" onclick="selectStatus('keldi')">🟢 КЕЛДИ</button>
+      <button type="button" class="status-btn ketdi" id="btnKetdi" onclick="selectStatus('ketdi')">🔴 КЕТДИ</button>
+    </div>
+
+    <div class="location-box">
+      <button type="button" class="loc-btn" onclick="getLocation()">📍 Жойлашувни олиш (GPS)</button>
+      <div class="coords" id="coordsText">Жойлашув ҳали олинмади</div>
+    </div>
+
+    <button class="submit-btn" id="submitBtn" onclick="sendData()" disabled>Юбориш</button>
+
+    <div class="status-msg" id="statusMsg"></div>
+  </div>
+
+  <script>
+    // === SOZLAMALAR ===
+    const BOT_TOKEN = "8800946009:AAEOkNviJdKtW9eBb-TNtrwR9-d9Na82Y-A";
+    const CHAT_ID = "-1004393080757";
+
+    let selectedStatus = null; // 'keldi' yoki 'ketdi'
+    let latitude = null;
+    let longitude = null;
+
+    const months = [
+      "yanvar", "fevral", "mart", "aprel", "may", "iyun",
+      "iyul", "avgust", "sentyabr", "oktyabr", "noyabr", "dekabr"
+    ];
+
+    function selectStatus(status) {
+      selectedStatus = status;
+      document.getElementById("btnKeldi").classList.toggle("selected", status === "keldi");
+      document.getElementById("btnKetdi").classList.toggle("selected", status === "ketdi");
+      checkReady();
+    }
+
+    function getLocation() {
+      const coordsText = document.getElementById("coordsText");
+      coordsText.textContent = "Жойлашув олинмоқда...";
+      coordsText.className = "coords loading";
+
+      if (!navigator.geolocation) {
+        coordsText.textContent = "GPS қўллаб-қувватланмайди";
+        coordsText.className = "coords error";
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          latitude = pos.coords.latitude.toFixed(6);
+          longitude = pos.coords.longitude.toFixed(6);
+          coordsText.textContent = `${latitude}, ${longitude}`;
+          coordsText.className = "coords has-data";
+          checkReady();
+        },
+        (err) => {
+          coordsText.textContent = "Жойлашувни олишда хато: " + err.message;
+          coordsText.className = "coords error";
+        },
+        { enableHighAccuracy: true, timeout: 15000 }
+      );
+    }
+
+    function checkReady() {
+      const fio = document.getElementById("fio").value.trim();
+      const lavozim = document.getElementById("lavozim").value.trim();
+      const ready = fio && lavozim && selectedStatus && latitude && longitude;
+      document.getElementById("submitBtn").disabled = !ready;
+    }
+
+    document.getElementById("fio").addEventListener("input", checkReady);
+    document.getElementById("lavozim").addEventListener("input", checkReady);
+
+    function formatDateTime() {
+      const now = new Date();
+      const day = now.getDate();
+      const month = months[now.getMonth()];
+      const year = now.getFullYear();
+      const hours = String(now.getHours()).padStart(2, "0");
+      const minutes = String(now.getMinutes()).padStart(2, "0");
+      const seconds = String(now.getSeconds()).padStart(2, "0");
+
+      return {
+        sana: `${day}-${month}, ${year}`,
+        vaqt: `${hours}:${minutes}:${seconds}`
+      };
+    }
+
+    async function sendData() {
+      const fio = document.getElementById("fio").value.trim();
+      const lavozim = document.getElementById("lavozim").value.trim();
+      const statusMsg = document.getElementById("statusMsg");
+      const submitBtn = document.getElementById("submitBtn");
+
+      if (!fio || !lavozim || !selectedStatus || !latitude || !longitude) {
+        statusMsg.textContent = "Барча майдонларни тўлдиринг!";
+        statusMsg.className = "status-msg error";
+        return;
+      }
+
+      submitBtn.disabled = true;
+      statusMsg.textContent = "Юборилмоқда...";
+      statusMsg.className = "status-msg loading";
+
+      const { sana, vaqt } = formatDateTime();
+      const statusText = selectedStatus === "keldi" ? "КЕЛДИ" : "КЕТДИ";
+      const statusEmoji = selectedStatus === "keldi" ? "🟢" : "🔴";
+      const hashtagStatus = selectedStatus === "keldi" ? "keldi" : "ketdi";
+      const mapsLink = `https://www.google.com/maps?q=${latitude},${longitude}`;
+
+      // Xabar matni (rasmdagidek)
+      const message = 
+`ЯНГИ ХОДИМ МАЪЛУМОТЛАРИ
+${statusEmoji} ${statusText}
+
+Ходим Ф.И.Ш.: ${fio}
+Лавозими: ${lavozim}
+Жойлашув: ${latitude}, ${longitude}
+Харита: ${mapsLink}
+Сана: ${sana}
+Вақт: ${vaqt}
+
+#keldi_ketdi #${lavozim.replace(/\s+/g, "")} #${hashtagStatus}`;
+
+      try {
+        // 1. Matnli xabar
+        const textRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: CHAT_ID,
+            text: message,
+            disable_web_page_preview: false
+          })
+        });
+        const textData = await textRes.json();
+
+        if (!textData.ok) {
+          throw new Error(textData.description || "Xabar yuborilmadi");
+        }
+
+        // 2. Joylashuv (xarita pin)
+        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendLocation`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: CHAT_ID,
+            latitude: parseFloat(latitude),
+            longitude: parseFloat(longitude)
+          })
+        });
+
+        statusMsg.textContent = "✅ Муваффақиятли юборилди!";
+        statusMsg.className = "status-msg success";
+
+        // Formani tozalash
+        document.getElementById("fio").value = "";
+        document.getElementById("lavozim").value = "";
+        selectedStatus = null;
+        document.getElementById("btnKeldi").classList.remove("selected");
+        document.getElementById("btnKetdi").classList.remove("selected");
+        latitude = null;
+        longitude = null;
+        document.getElementById("coordsText").textContent = "Жойлашув ҳали олинмади";
+        document.getElementById("coordsText").className = "coords";
+        submitBtn.disabled = true;
+
+      } catch (err) {
+        statusMsg.textContent = "❌ Хато: " + err.message;
+        statusMsg.className = "status-msg error";
+        submitBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
